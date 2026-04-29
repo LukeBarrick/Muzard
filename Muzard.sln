@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.14.36221.1
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Muzard", "DJHelper\Muzard.csproj", "{0E2BE7EC-B0D5-46F1-B213-13134483AA2A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Muzard", "Muzard\Muzard.csproj", "{0E2BE7EC-B0D5-46F1-B213-13134483AA2A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Application", "Application\Application.csproj", "{9CB4E721-AA0E-48CF-8869-053E8B11F67E}"
 EndProject

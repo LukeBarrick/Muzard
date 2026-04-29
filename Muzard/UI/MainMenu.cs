@@ -25,7 +25,7 @@ internal sealed class MainMenu
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         AnsiConsole.Write(
-            new FigletText("DJ Helper")
+            new FigletText("Muzard!")
                 .Centered()
                 .Color(Color.MediumPurple));
 
