@@ -1,7 +1,7 @@
-<h1 align="center">🎵 DJHelper</h1>
+<h1 align="center">🎵 Muzard</h1>
 
 <p align="center">
-  A .NET 8 console application that keeps a local MP3 library in sync with your Spotify playlists — powered by <strong>yt-dlp</strong> for audio and <strong>ffmpeg</strong> for conversion.
+  A .NET 8 console application that keeps a local MP3 library in sync with your Spotify and SoundCloud playlists — powered by <strong>yt-dlp</strong> for audio and <strong>ffmpeg</strong> for conversion.
 </p>
 
 ---
@@ -12,10 +12,11 @@
 - [Prerequisites](#prerequisites)
 - [Setup](#setup)
   - [1. Spotify API credentials](#1-spotify-api-credentials)
-  - [2. yt-dlp](#2-yt-dlp)
-  - [3. ffmpeg](#3-ffmpeg)
-  - [4. Node.js](#4-nodejs)
-  - [5. Configuration](#5-configuration)
+  - [2. SoundCloud API credentials](#2-soundcloud-api-credentials)
+  - [3. yt-dlp](#3-yt-dlp)
+  - [4. ffmpeg](#4-ffmpeg)
+  - [5. Node.js](#5-nodejs)
+  - [6. Configuration](#6-configuration)
 - [Usage](#usage)
   - [Manage Playlists](#manage-playlists)
   - [Sync Library](#sync-library)
@@ -29,10 +30,10 @@
 
 ## How it works
 
-DJHelper has two distinct stages:
+Muzard has two distinct stages:
 
-1. **Manage Playlists** — track which of your Spotify playlists you care about. Playlist names and their Spotify URLs are stored locally in `~/.djhelper/playlists.json`.
-2. **Sync Library** — for each tracked playlist you select, DJHelper fetches the current track list from Spotify, downloads any missing tracks from YouTube as MP3s via yt-dlp, and removes any local MP3s that are no longer in the playlist.
+1. **Manage Playlists** — track which of your Spotify and SoundCloud playlists you care about. Playlist names and their URLs are stored locally in `~/.djhelper/playlists.json`. If you add a playlist with the same name from both Spotify and SoundCloud, they are automatically merged into a single sync target — one folder, one selection, both platforms.
+2. **Sync Library** — for each tracked playlist name you select, Muzard fetches the current track list from every registered platform URL for that name, downloads any missing tracks as MP3s via yt-dlp, and removes any local MP3s that are no longer in the playlist. Removals are tracked independently per platform.
 
 Each playlist gets its own sub-folder inside the base directory you specify at sync time:
 
@@ -57,6 +58,7 @@ Each playlist gets its own sub-folder inside the base directory you specify at s
 | [ffmpeg](https://ffmpeg.org/download.html) | Any recent | Required for MP3 conversion |
 | [Node.js](https://nodejs.org/) | 18+ | Required for YouTube signature solving |
 | Spotify Developer account | — | Free at [developer.spotify.com](https://developer.spotify.com) |
+| SoundCloud Developer account | — | Free at [soundcloud.com/you/apps](https://soundcloud.com/you/apps) |
 
 ---
 
@@ -68,11 +70,17 @@ Each playlist gets its own sub-folder inside the base directory you specify at s
 2. Set the **Redirect URI** to `http://127.0.0.1:5543/callback` in the app settings.
 3. Copy your **Client ID** and **Client Secret**.
 
-### 2. yt-dlp
+### 2. SoundCloud API credentials
+
+1. Go to [soundcloud.com/you/apps](https://soundcloud.com/you/apps) and create an app.
+2. Set the **Redirect URI** to `http://127.0.0.1:5544/callback` in the app settings.
+3. Copy your **Client ID** and **Client Secret**.
+
+### 3. yt-dlp
 
 Download the latest `yt-dlp.exe` from the [yt-dlp releases page](https://github.com/yt-dlp/yt-dlp/releases/latest) and save it somewhere (e.g. `C:/Tools/YT-DLP/yt-dlp.exe`).
 
-### 3. ffmpeg
+### 4. ffmpeg
 
 Download a build from [ffmpeg.org](https://ffmpeg.org/download.html) or install via [winget](https://winget.run/pkg/Gyan/FFmpeg):
 
@@ -80,13 +88,13 @@ Download a build from [ffmpeg.org](https://ffmpeg.org/download.html) or install 
 winget install Gyan.FFmpeg
 ```
 
-### 4. Node.js
+### 5. Node.js
 
 Download and install from [nodejs.org](https://nodejs.org/). Node.js is required by yt-dlp to solve YouTube's signature challenges. Without it, some tracks will fail to download.
 
-### 5. Configuration
+### 6. Configuration
 
-Edit `DJHelper/appsettings.json` with your paths and credentials:
+Edit `Muzard/appsettings.json` with your paths and credentials:
 
 ```json
 {
@@ -95,6 +103,11 @@ Edit `DJHelper/appsettings.json` with your paths and credentials:
     "ClientSecret": "YOUR_SPOTIFY_CLIENT_SECRET",
     "RedirectUri": "http://127.0.0.1:5543/callback",
     "Market": "GB"
+  },
+  "SoundCloud": {
+    "ClientId": "YOUR_SOUNDCLOUD_CLIENT_ID",
+    "ClientSecret": "YOUR_SOUNDCLOUD_CLIENT_SECRET",
+    "RedirectUri": "http://127.0.0.1:5544/callback"
   },
   "YtDlp": {
     "BinaryPath": "C:/Tools/YT-DLP/yt-dlp.exe",
@@ -115,7 +128,7 @@ Edit `DJHelper/appsettings.json` with your paths and credentials:
 ## Usage
 
 ```
-dotnet run --project DJHelper
+dotnet run --project Muzard
 ```
 
 On launch, a main menu is presented:
@@ -140,13 +153,23 @@ Manage Playlists
 
 **Add Playlists**
 
-Enter one or more playlist names exactly as they appear in your Spotify library, separated by commas:
+First, select the platform to add playlists from:
+
+```
+Select a platform: (Press <enter> to select)
+> Spotify
+  SoundCloud
+```
+
+Then enter one or more playlist names exactly as they appear in that platform's library, separated by commas:
 
 ```
 Enter playlist names (comma-separated): Trance, Schranz, Hard
 ```
 
-DJHelper searches your Spotify account for each name and saves the matching playlist URL to `~/.djhelper/playlists.json`. Any names not found in your library are reported as errors.
+Muzard searches the selected platform for each name and saves the matching playlist URL to `~/.djhelper/playlists.json`. Any names not found in your library are reported as errors.
+
+> **Tip:** Adding a playlist with the same name from both Spotify and SoundCloud merges them into a single sync target — tracks from both platforms download into one folder.
 
 **Remove Playlists**
 
@@ -163,7 +186,7 @@ Select playlists to remove: (Press <space> to toggle, <enter> to confirm)
 
 Select **Sync Library** to download and update your local MP3 files.
 
-1. A multi-select list of all tracked playlists is shown — choose which ones to sync.
+1. A multi-select list of all tracked playlist names is shown — each name appears once, even if tracked on multiple platforms. Choose which ones to sync.
 2. Enter the base directory where playlist folders should be created/updated.
 
 ```
@@ -175,11 +198,11 @@ Select playlists to sync: (Press <space> to toggle, <enter> to confirm)
 Enter base directory for sync: C:/Music
 ```
 
-For each selected playlist, DJHelper will:
+For each selected playlist, Muzard will:
 
-- Fetch the current track list from Spotify.
+- Fetch the current track list from each registered platform (Spotify and/or SoundCloud).
 - Download any tracks not already present locally as MP3s via yt-dlp, saving them to `<base directory>/<playlist name>/Artist - Title.mp3`.
-- Remove any local MP3 files that are no longer in the playlist on Spotify.
+- Remove any local MP3 files that are no longer in the playlist. Removals are tracked independently per platform, so a track shared between your Spotify and SoundCloud versions of the same playlist is only removed when it disappears from both.
 
 Progress is reported per track as each download completes.
 
@@ -267,6 +290,6 @@ Some tracks may not be available on YouTube, or the search query didn't match a 
 <details>
 <summary><strong>Playlist not found when adding</strong></summary>
 
-The name entered must match a playlist in your Spotify library exactly (case-insensitive). Check the name in the Spotify app and retry.
+The name entered must match a playlist in your Spotify or SoundCloud library exactly (case-insensitive). Check the name in the app for the selected platform and retry.
 
 </details>
