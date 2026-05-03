@@ -120,7 +120,7 @@ internal sealed class ManagePlaylistsMenu
                 .Required()
                 .PageSize(15)
                 .InstructionsText("[grey](Press [blue]<space>[/] to toggle, [green]<enter>[/] to confirm)[/]")
-                .AddChoices(config.Keys.Order()));
+                .AddChoices(config.Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).Order()));
 
         AnsiConsole.WriteLine();
 

@@ -31,7 +31,11 @@ internal sealed class SyncLibraryCommandHandler : IRequestHandler<SyncLibraryCom
 
         foreach (var playlistName in request.PlaylistNames)
         {
-            if (!config.TryGetValue(playlistName, out var url))
+            var entries = config
+                .Where(e => string.Equals(e.Name, playlistName, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (entries.Count == 0)
             {
                 errors.Add(new Error("Sync.PlaylistNotConfigured",
                     $"No saved URL found for playlist '{playlistName}'. Run 'Save Playlists' first."));
@@ -40,21 +44,24 @@ internal sealed class SyncLibraryCommandHandler : IRequestHandler<SyncLibraryCom
 
             var playlistDir = Path.Combine(request.BaseDirectory, playlistName);
 
-            var downloadResult = await _mediator.Send(
-                new DownloadPlaylistCommand(url, playlistDir), cancellationToken);
+            foreach (var entry in entries)
+            {
+                var downloadResult = await _mediator.Send(
+                    new DownloadPlaylistCommand(entry.Url, playlistDir), cancellationToken);
 
-            if (downloadResult.IsFailure)
-                errors.AddRange(downloadResult.Errors.Count > 0
-                    ? downloadResult.Errors
-                    : [downloadResult.Error]);
+                if (downloadResult.IsFailure)
+                    errors.AddRange(downloadResult.Errors.Count > 0
+                        ? downloadResult.Errors
+                        : [downloadResult.Error]);
 
-            var removeResult = await _mediator.Send(
-                new RemoveLocalTracksCommand(url, playlistDir), cancellationToken);
+                var removeResult = await _mediator.Send(
+                    new RemoveLocalTracksCommand(entry.Url, playlistDir), cancellationToken);
 
-            if (removeResult.IsFailure)
-                errors.AddRange(removeResult.Errors.Count > 0
-                    ? removeResult.Errors
-                    : [removeResult.Error]);
+                if (removeResult.IsFailure)
+                    errors.AddRange(removeResult.Errors.Count > 0
+                        ? removeResult.Errors
+                        : [removeResult.Error]);
+            }
         }
 
         return errors.Count == 0

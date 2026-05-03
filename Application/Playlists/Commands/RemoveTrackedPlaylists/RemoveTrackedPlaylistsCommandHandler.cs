@@ -17,15 +17,19 @@ internal sealed class RemoveTrackedPlaylistsCommandHandler : IRequestHandler<Rem
     public async Task<Result> Handle(RemoveTrackedPlaylistsCommand request, CancellationToken cancellationToken)
     {
         var existingConfigResult = await _configRepository.GetAllAsync(cancellationToken);
+
         if (existingConfigResult.IsFailure)
             return Result.Failure(existingConfigResult.Error);
 
-        var config = existingConfigResult.Value;
+        var config = existingConfigResult.Value.ToList();
         var errors = new List<Domain.Abstractions.Error>();
 
         foreach (var name in request.PlaylistNames)
         {
-            if (!config.Remove(name))
+            var removed = config.RemoveAll(e =>
+                string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+
+            if (removed == 0)
                 errors.Add(ApplicationError.PlaylistNotFoundByName(name));
         }
 

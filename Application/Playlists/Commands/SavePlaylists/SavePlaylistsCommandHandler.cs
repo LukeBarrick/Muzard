@@ -37,7 +37,7 @@ internal sealed class SavePlaylistsCommandHandler : IRequestHandler<SavePlaylist
         if (existingConfigResult.IsFailure)
             return Result.Failure(existingConfigResult.Error);
 
-        var config = existingConfigResult.Value;
+        var config = existingConfigResult.Value.ToList();
         var errors = new List<Error>();
 
         foreach (var name in request.PlaylistNames)
@@ -51,7 +51,13 @@ internal sealed class SavePlaylistsCommandHandler : IRequestHandler<SavePlaylist
                 continue;
             }
 
-            config[matched.Name] = strategy.BuildConfigUrl(matched.Id);
+            var url = strategy.BuildConfigUrl(matched.Id);
+            var alreadyExists = config.Any(e =>
+                string.Equals(e.Name, matched.Name, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(e.Url, url, StringComparison.Ordinal));
+
+            if (!alreadyExists)
+                config.Add(new PlaylistConfigEntry(matched.Name, url));
         }
 
         var saveResult = await _configRepository.SaveAsync(config, cancellationToken);

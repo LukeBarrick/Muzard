@@ -25,12 +25,14 @@ internal sealed class RemoveLocalTracksCommandHandler : IRequestHandler<RemoveLo
         if (playlistResult.IsFailure)
             return playlistResult;
 
+
+        var strategyPlatformName = strategyResult.Value.PlatformName;
         var playlist = playlistResult.Value;
         var errors = new List<Error>();
 
-        if (FileHelpers.DoesSnapshotFileExist(request.inputPath))
+        if (FileHelpers.DoesSnapshotFileExist(request.inputPath, strategyPlatformName))
         {
-            var snapshotResult = FileHelpers.ReadPlaylistSnapshot(request.inputPath);
+            var snapshotResult = FileHelpers.ReadPlaylistSnapshot(request.inputPath, strategyPlatformName);
             if (snapshotResult.IsFailure)
                 return snapshotResult;
 
@@ -57,10 +59,10 @@ internal sealed class RemoveLocalTracksCommandHandler : IRequestHandler<RemoveLo
                 }
             }
 
-            FileHelpers.DeletePlaylistSnapshot(request.inputPath);
+            FileHelpers.DeletePlaylistSnapshot(request.inputPath, strategyPlatformName);
         }
 
-        var snapshotWriteResult = await FileHelpers.CreatePlaylistSnapshot(request.inputPath, playlist);
+        var snapshotWriteResult = await FileHelpers.CreatePlaylistSnapshot(request.inputPath, playlist, strategyPlatformName);
         if (snapshotWriteResult.IsFailure)
             return snapshotWriteResult;
 

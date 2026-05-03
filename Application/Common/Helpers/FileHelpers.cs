@@ -9,7 +9,7 @@ public static class FileHelpers
 {
     private const string SnapshotFileName = "playlist-snapshot.json";
 
-    public static async Task<Result> CreatePlaylistSnapshot(string path, Playlist playlist)
+    public static async Task<Result> CreatePlaylistSnapshot(string path, Playlist playlist, string platformName)
     {
         try
         {
@@ -22,7 +22,7 @@ public static class FileHelpers
                 .Select(t => new PlaylistSnapshotEntry(t.Id, t.SafeFileName))
                 .ToList();
 
-            var snapshotPath = Path.Combine(path, SnapshotFileName);
+            var snapshotPath = Path.Combine(path, ConstructPlatformSpecificFileName(platformName));
             var fileStream = File.Create(snapshotPath);
             await using (fileStream)
             await using (var sw = new StreamWriter(fileStream))
@@ -37,11 +37,11 @@ public static class FileHelpers
         }
     }
 
-    public static Result<List<PlaylistSnapshotEntry>> ReadPlaylistSnapshot(string path)
+    public static Result<List<PlaylistSnapshotEntry>> ReadPlaylistSnapshot(string path, string platformName)
     {
         try
         {
-            var snapshotPath = Path.Combine(path, SnapshotFileName);
+            var snapshotPath = Path.Combine(path, ConstructPlatformSpecificFileName(platformName));
             if (!File.Exists(snapshotPath))
                 return Result.Failure<List<PlaylistSnapshotEntry>>(ApplicationError.SnapshotNotFound(path));
 
@@ -58,11 +58,11 @@ public static class FileHelpers
         }
     }
 
-    public static Result<string> GetSnapshotFile(string path)
+    public static Result<string> GetSnapshotFile(string path, string platformName)
     {
         try
         {
-            var snapshotPath = Path.Combine(path, SnapshotFileName);
+            var snapshotPath = Path.Combine(path, ConstructPlatformSpecificFileName(platformName));
             if (!File.Exists(snapshotPath))
                 return Result.Failure<string>(ApplicationError.SnapshotNotFound(path));
 
@@ -74,9 +74,9 @@ public static class FileHelpers
         }
     }
 
-    public static bool DoesSnapshotFileExist(string path)
+    public static bool DoesSnapshotFileExist(string path, string platformName)
     {
-        var snapshotResult = GetSnapshotFile(path);
+        var snapshotResult = GetSnapshotFile(path, ConstructPlatformSpecificFileName(platformName));
 
         if(snapshotResult.IsFailure)
             return false;
@@ -84,16 +84,21 @@ public static class FileHelpers
         return true;
     }
 
-    public static Result DeletePlaylistSnapshot(string path)
+    public static Result DeletePlaylistSnapshot(string path, string platformName)
     {
         try
         {
-            File.Delete(Path.Combine(path, SnapshotFileName));
+            File.Delete(Path.Combine(path, ConstructPlatformSpecificFileName(platformName)));
             return Result.Success();
         }
         catch (Exception ex)
         {
             return Result.Failure(ApplicationError.DeletePlaylistSnapshot(path, ex));
         }
+    }
+
+    public static string ConstructPlatformSpecificFileName(string platformName)
+    {
+        return platformName.ToLower() + '-' + SnapshotFileName;
     }
 }

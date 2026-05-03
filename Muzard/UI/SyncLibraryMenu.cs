@@ -41,7 +41,7 @@ internal sealed class SyncLibraryMenu
                 .Required()
                 .PageSize(15)
                 .InstructionsText("[grey](Press [blue]<space>[/] to toggle, [green]<enter>[/] to confirm)[/]")
-                .AddChoices(config.Keys.Order()));
+                .AddChoices(config.Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).Order()));
 
         AnsiConsole.WriteLine();
         var baseDir = AnsiConsole.Ask<string>("[yellow]Enter base directory for sync:[/]");
