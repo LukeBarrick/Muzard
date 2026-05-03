@@ -1,25 +1,26 @@
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Application.Common.Abstractions;
 using Domain.Abstractions;
 using Domain.Common.Abstractions;
 using Domain.Entities;
-using Domain.Repositories;
 using Domain.ValueObjects;
 using Infrastructure.Options;
 using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Spotify;
 
-internal sealed class SpotifyPlaylistRepository : IPlaylistRepository
+internal sealed class SpotifyPlaylistFetchStrategy : IPlaylistFetchStrategy
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly SpotifyAuthService _authService;
     private readonly SpotifyOptions _options;
 
-    public SpotifyPlaylistRepository(
+    public string PlatformName => "Spotify";
+
+    public SpotifyPlaylistFetchStrategy(
         IHttpClientFactory httpClientFactory,
         SpotifyAuthService authService,
         IOptions<SpotifyOptions> options)
@@ -29,17 +30,31 @@ internal sealed class SpotifyPlaylistRepository : IPlaylistRepository
         _options = options.Value;
     }
 
-    public async Task<Result<Playlist>> GetByUrlAsync(SpotifyPlaylistUrl url, CancellationToken cancellationToken = default)
+    public bool CanHandle(string rawUrl) =>
+        SpotifyPlaylistUrl.Create(rawUrl).IsSuccess;
+
+    public string BuildConfigUrl(string playlistId) =>
+        $"https://open.spotify.com/playlist/{playlistId}";
+
+    public async Task<Result<Playlist>> GetByUrlAsync(string rawUrl, CancellationToken cancellationToken = default)
     {
+        var urlResult = SpotifyPlaylistUrl.Create(rawUrl);
+        if (urlResult.IsFailure)
+            return Result.Failure<Playlist>(urlResult.Error);
+
         try
         {
             var token = await _authService.GetAccessTokenAsync(cancellationToken);
             var client = _httpClientFactory.CreateClient();
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var marketQuery = string.IsNullOrWhiteSpace(_options.Market) ? "" : $"?market={Uri.EscapeDataString(_options.Market)}";
+            var marketQuery = string.IsNullOrWhiteSpace(_options.Market)
+                ? ""
+                : $"?market={Uri.EscapeDataString(_options.Market)}";
+
             var playlistResponse = await client.GetAsync(
-                $"https://api.spotify.com/v1/playlists/{url.PlaylistId}{marketQuery}", cancellationToken);
+                $"https://api.spotify.com/v1/playlists/{urlResult.Value.PlaylistId}{marketQuery}",
+                cancellationToken);
 
             if (playlistResponse.StatusCode == HttpStatusCode.Unauthorized)
                 return Result.Failure<Playlist>(PlaylistErrors.Unauthorized);
@@ -53,7 +68,7 @@ internal sealed class SpotifyPlaylistRepository : IPlaylistRepository
             var playlistData = JsonSerializer.Deserialize<SpotifyPlaylistDto>(playlistJson)
                 ?? throw new InvalidOperationException("Failed to deserialise playlist response.");
 
-            var tracks = await CollectTracksAsync(client, url.PlaylistId, _options.Market, cancellationToken);
+            var tracks = await CollectTracksAsync(client, urlResult.Value.PlaylistId, _options.Market, cancellationToken);
 
             var playlist = Playlist.Create(playlistData.Id, playlistData.Name ?? "Unknown Playlist", tracks);
             return Result.Success(playlist);
@@ -154,7 +169,6 @@ internal sealed class SpotifyPlaylistRepository : IPlaylistRepository
             {
                 if (item.IsLocal) continue;
 
-                // "item" is the current field; "track" is the deprecated fallback
                 var trackData = item.Item ?? item.Track;
                 if (trackData is null || trackData.Type != "track")
                     continue;
@@ -221,4 +235,3 @@ internal sealed class SpotifyUserPlaylistItemDto
     [JsonPropertyName("id")]   public string  Id   { get; set; } = string.Empty;
     [JsonPropertyName("name")] public string? Name { get; set; }
 }
-

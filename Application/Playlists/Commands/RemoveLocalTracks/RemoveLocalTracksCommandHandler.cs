@@ -1,28 +1,27 @@
+using Application.Common.Abstractions;
 using Application.Playlists.Common;
 using Domain.Abstractions;
 using Domain.Common.Abstractions;
-using Domain.Repositories;
-using Domain.ValueObjects;
 using MediatR;
 
 namespace Application.Playlists.Commands.RemoveLocalTracks;
 
 internal sealed class RemoveLocalTracksCommandHandler : IRequestHandler<RemoveLocalTracksCommand, Result>
 {
-    private readonly IPlaylistRepository _playlistRepository;
+    private readonly IPlaylistStrategyResolver _strategyResolver;
 
-    public RemoveLocalTracksCommandHandler(IPlaylistRepository playlistRepository)
+    public RemoveLocalTracksCommandHandler(IPlaylistStrategyResolver strategyResolver)
     {
-        _playlistRepository = playlistRepository;
+        _strategyResolver = strategyResolver;
     }
 
     public async Task<Result> Handle(RemoveLocalTracksCommand request, CancellationToken ct)
     {
-        var urlResult = SpotifyPlaylistUrl.Create(request.playlistUrl);
-        if (urlResult.IsFailure)
-            return urlResult;
+        var strategyResult = _strategyResolver.ResolveByUrl(request.playlistUrl);
+        if (strategyResult.IsFailure)
+            return strategyResult;
 
-        var playlistResult = await _playlistRepository.GetByUrlAsync(urlResult.Value, ct);
+        var playlistResult = await strategyResult.Value.GetByUrlAsync(request.playlistUrl, ct);
         if (playlistResult.IsFailure)
             return playlistResult;
 

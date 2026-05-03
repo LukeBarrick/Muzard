@@ -44,6 +44,12 @@ internal sealed class ManagePlaylistsMenu
     private async Task RunAddAsync(CancellationToken cancellationToken)
     {
         AnsiConsole.WriteLine();
+        var platform = AnsiConsole.Prompt(
+            new SelectionPrompt<string>()
+                .Title("[bold]Select platform:[/]")
+                .AddChoices("Spotify", "SoundCloud"));
+
+        AnsiConsole.WriteLine();
         var input = AnsiConsole.Ask<string>("[yellow]Enter playlist names[/] [grey](comma-separated):[/]");
 
         var names = input
@@ -60,7 +66,7 @@ internal sealed class ManagePlaylistsMenu
         AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine($"[grey]Searching Spotify for {names.Count} playlist(s)…[/]");
 
-        var result = await _mediator.Send(new SavePlaylistsCommand(names), cancellationToken);
+        var result = await _mediator.Send(new SavePlaylistsCommand(names, platform), cancellationToken);
 
         AnsiConsole.WriteLine();
 

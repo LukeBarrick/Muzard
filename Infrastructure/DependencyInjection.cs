@@ -1,13 +1,13 @@
 ﻿using Application.Common.Abstractions;
-using Domain.Repositories;
 using Domain.Services;
+using Infrastructure.Common;
 using Infrastructure.Config;
 using Infrastructure.Options;
+using Infrastructure.SoundCloud;
 using Infrastructure.Spotify;
 using Infrastructure.YtDlp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-
 
 namespace Infrastructure;
 
@@ -23,12 +23,26 @@ public static class DependencyInjection
             services.Configure<YtDlpOptions>(
                 context.Configuration.GetSection(YtDlpOptions.SectionName));
 
-            // HttpClient factory for all outbound HTTP calls (Spotify auth + API)
+            services.Configure<SoundCloudOptions>(
+                context.Configuration.GetSection(SoundCloudOptions.SectionName));
+
+            // HttpClient factory for all outbound HTTP calls
             services.AddHttpClient();
 
-            // Handles PKCE auth flow and token caching; singleton so token is reused
+            // Spotify — auth singleton so token is reused across requests
             services.AddSingleton<SpotifyAuthService>();
-            services.AddSingleton<IPlaylistRepository, SpotifyPlaylistRepository>();
+
+            // SoundCloud — auth singleton so token is reused across requests
+            services.AddSingleton<SoundCloudAuthService>();
+
+            // Platform strategies — registered as IPlaylistFetchStrategy so the
+            // resolver receives all of them via IEnumerable<IPlaylistFetchStrategy>
+            services.AddSingleton<IPlaylistFetchStrategy, SpotifyPlaylistFetchStrategy>();
+            services.AddSingleton<IPlaylistFetchStrategy, SoundCloudPlaylistFetchStrategy>();
+
+            // Resolver selects the correct strategy at runtime with no type-checking
+            services.AddSingleton<IPlaylistStrategyResolver, PlaylistStrategyResolver>();
+
             services.AddScoped<ITrackDownloadService, YtDlpTrackDownloadService>();
             services.AddSingleton<IPlaylistConfigRepository, FilePlaylistConfigRepository>();
         });

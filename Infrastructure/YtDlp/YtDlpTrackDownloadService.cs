@@ -23,7 +23,7 @@ internal sealed class YtDlpTrackDownloadService : ITrackDownloadService
     public async Task<Result> DownloadAsync(Track track, DownloadPath path, CancellationToken cancellationToken = default)
     {
         var filePath = path.Value + '/' + track.SafeFileName + ".mp3";
-        if(File.Exists(filePath))
+        if (File.Exists(filePath))
             return ApplicationError.FileAlreadyExists(path.Value);
 
         var ytdl = new YoutubeDL();

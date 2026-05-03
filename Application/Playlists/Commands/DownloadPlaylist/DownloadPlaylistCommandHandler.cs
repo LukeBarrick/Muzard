@@ -2,7 +2,6 @@ using Application.Common.Abstractions;
 using Application.Playlists.Common;
 using Domain.Abstractions;
 using Domain.Common.Abstractions;
-using Domain.Repositories;
 using Domain.Services;
 using Domain.ValueObjects;
 using MediatR;
@@ -11,31 +10,31 @@ namespace Application.Playlists.Commands.DownloadPlaylist;
 
 internal sealed class DownloadPlaylistCommandHandler : IRequestHandler<DownloadPlaylistCommand, Result>
 {
-    private readonly IPlaylistRepository _playlistRepository;
+    private readonly IPlaylistStrategyResolver _strategyResolver;
     private readonly ITrackDownloadService _trackDownloadService;
     private readonly IProgressReporter _progressReporter;
 
     public DownloadPlaylistCommandHandler(
-        IPlaylistRepository playlistRepository,
+        IPlaylistStrategyResolver strategyResolver,
         ITrackDownloadService trackDownloadService,
         IProgressReporter progressReporter)
     {
-        _playlistRepository = playlistRepository;
+        _strategyResolver = strategyResolver;
         _trackDownloadService = trackDownloadService;
         _progressReporter = progressReporter;
     }
 
     public async Task<Result> Handle(DownloadPlaylistCommand request, CancellationToken cancellationToken)
     {
-        var urlResult = SpotifyPlaylistUrl.Create(request.PlaylistUrl);
-        if (urlResult.IsFailure)
-            return Result.Failure(urlResult.Error);
+        var strategyResult = _strategyResolver.ResolveByUrl(request.PlaylistUrl);
+        if (strategyResult.IsFailure)
+            return Result.Failure(strategyResult.Error);
 
         var pathResult = DownloadPath.Create(request.OutputFolder);
         if (pathResult.IsFailure)
             return Result.Failure(pathResult.Error);
 
-        var playlistResult = await _playlistRepository.GetByUrlAsync(urlResult.Value, cancellationToken);
+        var playlistResult = await strategyResult.Value.GetByUrlAsync(request.PlaylistUrl, cancellationToken);
         if (playlistResult.IsFailure)
             return Result.Failure(playlistResult.Error);
 
