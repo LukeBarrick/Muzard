@@ -43,7 +43,9 @@ public static class DependencyInjection
             // Resolver selects the correct strategy at runtime with no type-checking
             services.AddSingleton<IPlaylistStrategyResolver, PlaylistStrategyResolver>();
 
-            services.AddScoped<ITrackDownloadService, YtDlpTrackDownloadService>();
+            services.AddSingleton<ITrackDownloadService, YtDlpTrackDownloadService>();
+            services.AddSingleton<ITrackDownloadService, SoundCloudYtDlpTrackDownloadService>();
+            services.AddSingleton<ITrackDownloadServiceResolver, TrackDownloadServiceResolver>();
             services.AddSingleton<IPlaylistConfigRepository, FilePlaylistConfigRepository>();
         });
     }

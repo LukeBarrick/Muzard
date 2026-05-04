@@ -242,7 +242,8 @@ internal sealed class SoundCloudPlaylistFetchStrategy : IPlaylistFetchStrategy
                         t.Urn,
                         t.Title ?? "Unknown Title",
                         artist,
-                        TimeSpan.FromMilliseconds(t.Duration)));
+                        TimeSpan.FromMilliseconds(t.Duration),
+                        t.PermalinkUrl));
                 }
             }
 
@@ -286,6 +287,7 @@ internal sealed class SoundCloudTrackDto
     [JsonPropertyName("title")]           public string?              Title          { get; set; }
     [JsonPropertyName("duration")]        public int                  Duration       { get; set; }
     [JsonPropertyName("metadata_artist")] public string?              MetadataArtist { get; set; }
+    [JsonPropertyName("permalink_url")]   public string?              PermalinkUrl   { get; set; }
     [JsonPropertyName("user")]            public SoundCloudUserDto?   User           { get; set; }
 }
 

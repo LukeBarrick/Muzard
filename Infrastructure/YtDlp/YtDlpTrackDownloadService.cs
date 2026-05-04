@@ -15,6 +15,7 @@ internal sealed class YtDlpTrackDownloadService : ITrackDownloadService
 {
     private readonly YtDlpOptions _options;
 
+    public string SupportedPlatform => "Spotify";
     public YtDlpTrackDownloadService(IOptions<YtDlpOptions> options)
     {
         _options = options.Value;
@@ -23,6 +24,7 @@ internal sealed class YtDlpTrackDownloadService : ITrackDownloadService
     public async Task<Result> DownloadAsync(Track track, DownloadPath path, CancellationToken cancellationToken = default)
     {
         var filePath = path.Value + '/' + track.SafeFileName + ".mp3";
+
         if (File.Exists(filePath))
             return ApplicationError.FileAlreadyExists(path.Value);
 
@@ -42,6 +44,7 @@ internal sealed class YtDlpTrackDownloadService : ITrackDownloadService
         // the built-in flags entirely so we keep this minimal.
         var optionSet = new OptionSet
         {
+            IgnoreErrors = false,
             NoPlaylist = true,
             AudioQuality = 0, // best quality (VBR 0)
             FfmpegLocation = !string.IsNullOrWhiteSpace(_options.FfmpegPath) ? _options.FfmpegPath : null,

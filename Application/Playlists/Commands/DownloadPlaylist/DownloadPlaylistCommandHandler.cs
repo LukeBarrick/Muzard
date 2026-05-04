@@ -2,7 +2,6 @@ using Application.Common.Abstractions;
 using Application.Playlists.Common;
 using Domain.Abstractions;
 using Domain.Common.Abstractions;
-using Domain.Services;
 using Domain.ValueObjects;
 using MediatR;
 
@@ -11,16 +10,16 @@ namespace Application.Playlists.Commands.DownloadPlaylist;
 internal sealed class DownloadPlaylistCommandHandler : IRequestHandler<DownloadPlaylistCommand, Result>
 {
     private readonly IPlaylistStrategyResolver _strategyResolver;
-    private readonly ITrackDownloadService _trackDownloadService;
+    private readonly ITrackDownloadServiceResolver _downloadServiceResolver;
     private readonly IProgressReporter _progressReporter;
 
     public DownloadPlaylistCommandHandler(
         IPlaylistStrategyResolver strategyResolver,
-        ITrackDownloadService trackDownloadService,
+        ITrackDownloadServiceResolver downloadServiceResolver,
         IProgressReporter progressReporter)
     {
         _strategyResolver = strategyResolver;
-        _trackDownloadService = trackDownloadService;
+        _downloadServiceResolver = downloadServiceResolver;
         _progressReporter = progressReporter;
     }
 
@@ -29,6 +28,10 @@ internal sealed class DownloadPlaylistCommandHandler : IRequestHandler<DownloadP
         var strategyResult = _strategyResolver.ResolveByUrl(request.PlaylistUrl);
         if (strategyResult.IsFailure)
             return Result.Failure(strategyResult.Error);
+
+        var downloadServiceResult = _downloadServiceResolver.ResolveByPlatform(strategyResult.Value.PlatformName);
+        if (downloadServiceResult.IsFailure)
+            return Result.Failure(downloadServiceResult.Error);
 
         var pathResult = DownloadPath.Create(request.OutputFolder);
         if (pathResult.IsFailure)
@@ -48,7 +51,7 @@ internal sealed class DownloadPlaylistCommandHandler : IRequestHandler<DownloadP
         {
             index++;
 
-            var downloadResult = await _trackDownloadService.DownloadAsync(track, pathResult.Value, cancellationToken);
+            var downloadResult = await downloadServiceResult.Value.DownloadAsync(track, pathResult.Value, cancellationToken);
 
             if (downloadResult.IsSuccess)
             {
