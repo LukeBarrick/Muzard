@@ -78,7 +78,7 @@ internal sealed class YtDlpTrackDownloadService : ITrackDownloadService
             }
 
             return Result.Failure(
-                new Error(DownloadErrors.DownloadFailed.code, $"{DownloadErrors.DownloadFailed.message} {errorMessage}"));
+                new Error(DownloadErrors.DownloadFailed.Code, $"{DownloadErrors.DownloadFailed.Message} {errorMessage}"));
         }
         catch (OperationCanceledException)
         {
@@ -92,7 +92,7 @@ internal sealed class YtDlpTrackDownloadService : ITrackDownloadService
         catch (Exception ex)
         {
             return Result.Failure(
-                new Error(DownloadErrors.DownloadFailed.code, $"{DownloadErrors.DownloadFailed.message} {ex.Message}"));
+                new Error(DownloadErrors.DownloadFailed.Code, $"{DownloadErrors.DownloadFailed.Message} {ex.Message}"));
         }
     }
 }

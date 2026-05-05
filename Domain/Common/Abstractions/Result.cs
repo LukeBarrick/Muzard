@@ -17,7 +17,7 @@ public class Result
         IsSuccess = isSuccess;
         IsFailure = !isSuccess;
         Error = error;
-        Errors = new List<Error>();
+        _errors = new List<Error>();
     }
 
     protected internal Result(bool isSuccess, List<Error> errors)
@@ -31,14 +31,16 @@ public class Result
 
         IsSuccess = isSuccess;
         IsFailure = !isSuccess;
-        Errors = errors;
+        _errors = errors;
         Error = Error.Listed;
     }
 
     public bool IsSuccess { get; private set; }
     public bool IsFailure { get; private set; }
     public Error Error { get; private set; }
-    public List<Error> Errors { get; private set; }
+    private List<Error> _errors;
+    public IReadOnlyList<Error> Errors => _errors.AsReadOnly(); 
+
     public static Result Success() => new(true, Error.None);
     public static Result Failure(Error error) => new(false, error);
     public static Result Failure(List<Error> errors) => new(false, errors);
@@ -50,7 +52,7 @@ public class Result
     {
         var isList = Error == Error.Listed;
 
-        return isList ? $"Multiple Errors: {string.Join(", ", Errors.Select(x => x.message + Environment.NewLine))}" : Error.message;
+        return isList ? $"Multiple Errors: {string.Join(", ", Errors.Select(x => x.Message + Environment.NewLine))}" : Error.Message;
     }
 }
 public class Result<TValue> : Result

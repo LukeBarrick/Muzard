@@ -80,7 +80,7 @@ internal sealed class ManagePlaylistsMenu
             if (savedCount > 0)
                 AnsiConsole.MarkupLine($"[green]✓ {savedCount} playlist(s) saved.[/]");
 
-            var panel = new Panel(string.Join("\n", result.Errors.Select(e => $"[red]• {Markup.Escape(e.message)}[/]")))
+            var panel = new Panel(string.Join("\n", result.Errors.Select(e => $"[red]• {Markup.Escape(e.Message)}[/]")))
             {
                 Header = new PanelHeader("[red] Errors [/]"),
                 Border = BoxBorder.Rounded
@@ -89,7 +89,7 @@ internal sealed class ManagePlaylistsMenu
         }
         else
         {
-            AnsiConsole.MarkupLine($"[red]✗ {Markup.Escape(result.Error.message)}[/]");
+            AnsiConsole.MarkupLine($"[red]✗ {Markup.Escape(result.Error.Message)}[/]");
         }
 
         AnsiConsole.WriteLine();
@@ -102,7 +102,7 @@ internal sealed class ManagePlaylistsMenu
         var configResult = await _configRepository.GetAllAsync(cancellationToken);
         if (configResult.IsFailure)
         {
-            AnsiConsole.MarkupLine($"[red]✗ Failed to load saved playlists: {Markup.Escape(configResult.Error.message)}[/]");
+            AnsiConsole.MarkupLine($"[red]✗ Failed to load saved playlists: {Markup.Escape(configResult.Error.Message)}[/]");
             return;
         }
 
@@ -138,7 +138,7 @@ internal sealed class ManagePlaylistsMenu
             if (removedCount > 0)
                 AnsiConsole.MarkupLine($"[green]✓ {removedCount} playlist(s) removed.[/]");
 
-            var panel = new Panel(string.Join("\n", result.Errors.Select(e => $"[red]• {Markup.Escape(e.message)}[/]")))
+            var panel = new Panel(string.Join("\n", result.Errors.Select(e => $"[red]• {Markup.Escape(e.Message)}[/]")))
             {
                 Header = new PanelHeader("[red] Errors [/]"),
                 Border = BoxBorder.Rounded
@@ -147,7 +147,7 @@ internal sealed class ManagePlaylistsMenu
         }
         else
         {
-            AnsiConsole.MarkupLine($"[red]✗ {Markup.Escape(result.Error.message)}[/]");
+            AnsiConsole.MarkupLine($"[red]✗ {Markup.Escape(result.Error.Message)}[/]");
         }
 
         AnsiConsole.WriteLine();

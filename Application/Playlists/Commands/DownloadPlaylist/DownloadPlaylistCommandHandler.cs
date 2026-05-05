@@ -1,6 +1,4 @@
 using Application.Common.Abstractions;
-using Application.Playlists.Common;
-using Domain.Abstractions;
 using Domain.Common.Abstractions;
 using Domain.ValueObjects;
 using MediatR;
@@ -59,10 +57,10 @@ internal sealed class DownloadPlaylistCommandHandler : IRequestHandler<DownloadP
             }
             else
             {
-                _progressReporter.ReportTrackResult(index, playlist.Tracks.Count, $"{track.Artist} - {track.Title}", false, downloadResult.Error.message);
+                _progressReporter.ReportTrackResult(index, playlist.Tracks.Count, $"{track.Artist} - {track.Title}", false, downloadResult.Error.Message);
                 errors.Add(new Error(
-                    $"{downloadResult.Error.code}:{track.Id}",
-                    $"Track '{track.Artist} - {track.Title}': {downloadResult.Error.message}"));
+                    $"{downloadResult.Error.Code}:{track.Id}",
+                    $"Track '{track.Artist} - {track.Title}': {downloadResult.Error.Message}"));
             }
         }
 

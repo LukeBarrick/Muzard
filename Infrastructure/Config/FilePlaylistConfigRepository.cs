@@ -46,7 +46,7 @@ internal sealed class FilePlaylistConfigRepository : IPlaylistConfigRepository
         catch (Exception ex)
         {
             return Result.Failure<IReadOnlyList<PlaylistConfigEntry>>(
-                new Domain.Abstractions.Error("Config.ReadFailed", $"Failed to read playlist config: {ex.Message}"));
+                new Error("Config.ReadFailed", $"Failed to read playlist config: {ex.Message}"));
         }
     }
 
@@ -63,7 +63,7 @@ internal sealed class FilePlaylistConfigRepository : IPlaylistConfigRepository
         catch (Exception ex)
         {
             return Result.Failure(
-                new Domain.Abstractions.Error("Config.WriteFailed", $"Failed to write playlist config: {ex.Message}"));
+                new Error("Config.WriteFailed", $"Failed to write playlist config: {ex.Message}"));
         }
     }
 }

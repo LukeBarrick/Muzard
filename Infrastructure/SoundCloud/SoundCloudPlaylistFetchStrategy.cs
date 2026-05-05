@@ -100,7 +100,7 @@ internal sealed class SoundCloudPlaylistFetchStrategy : IPlaylistFetchStrategy
         catch (Exception ex)
         {
             return Result.Failure<Playlist>(
-                new Error(SoundCloudErrors.ApiError.code, $"{SoundCloudErrors.ApiError.message} {ex.Message}"));
+                new Error(SoundCloudErrors.ApiError.Code, $"{SoundCloudErrors.ApiError.Message} {ex.Message}"));
         }
     }
 
@@ -150,7 +150,7 @@ internal sealed class SoundCloudPlaylistFetchStrategy : IPlaylistFetchStrategy
         catch (Exception ex)
         {
             return Result.Failure<IReadOnlyList<Playlist>>(
-                new Error(SoundCloudErrors.ApiError.code, $"{SoundCloudErrors.ApiError.message} {ex.Message}"));
+                new Error(SoundCloudErrors.ApiError.Code, $"{SoundCloudErrors.ApiError.Message} {ex.Message}"));
         }
     }
 

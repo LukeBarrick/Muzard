@@ -22,7 +22,7 @@ internal sealed class RemoveTrackedPlaylistsCommandHandler : IRequestHandler<Rem
             return Result.Failure(existingConfigResult.Error);
 
         var config = existingConfigResult.Value.ToList();
-        var errors = new List<Domain.Abstractions.Error>();
+        var errors = new List<Error>();
 
         foreach (var name in request.PlaylistNames)
         {

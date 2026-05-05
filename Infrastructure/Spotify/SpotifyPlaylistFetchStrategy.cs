@@ -84,7 +84,7 @@ internal sealed class SpotifyPlaylistFetchStrategy : IPlaylistFetchStrategy
         catch (Exception ex)
         {
             return Result.Failure<Playlist>(
-                new Error(PlaylistErrors.ApiError.code, $"{PlaylistErrors.ApiError.message} {ex.Message}"));
+                new Error(PlaylistErrors.ApiError.Code, $"{PlaylistErrors.ApiError.Message} {ex.Message}"));
         }
     }
 
@@ -133,7 +133,7 @@ internal sealed class SpotifyPlaylistFetchStrategy : IPlaylistFetchStrategy
         catch (Exception ex)
         {
             return Result.Failure<IReadOnlyList<Playlist>>(
-                new Error(PlaylistErrors.ApiError.code, $"{PlaylistErrors.ApiError.message} {ex.Message}"));
+                new Error(PlaylistErrors.ApiError.Code, $"{PlaylistErrors.ApiError.Message} {ex.Message}"));
         }
     }
 

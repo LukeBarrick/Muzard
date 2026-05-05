@@ -23,7 +23,7 @@ internal sealed class SyncLibraryMenu
         var configResult = await _configRepository.GetAllAsync(cancellationToken);
         if (configResult.IsFailure)
         {
-            AnsiConsole.MarkupLine($"[red]✗ Failed to load saved playlists: {Markup.Escape(configResult.Error.message)}[/]");
+            AnsiConsole.MarkupLine($"[red]✗ Failed to load saved playlists: {Markup.Escape(configResult.Error.Message)}[/]");
             return;
         }
 
@@ -56,7 +56,7 @@ internal sealed class SyncLibraryMenu
         else if (result.Errors.Count > 0)
         {
             AnsiConsole.MarkupLine($"[yellow]Sync finished with {result.Errors.Count} error(s):[/]");
-            var panel = new Panel(string.Join("\n", result.Errors.Select(e => $"[red]• {Markup.Escape(e.message)}[/]")))
+            var panel = new Panel(string.Join("\n", result.Errors.Select(e => $"[red]• {Markup.Escape(e.Message)}[/]")))
             {
                 Header = new PanelHeader("[red] Errors [/]"),
                 Border = BoxBorder.Rounded
@@ -65,7 +65,7 @@ internal sealed class SyncLibraryMenu
         }
         else
         {
-            AnsiConsole.MarkupLine($"[red]✗ {Markup.Escape(result.Error.message)}[/]");
+            AnsiConsole.MarkupLine($"[red]✗ {Markup.Escape(result.Error.Message)}[/]");
         }
 
         AnsiConsole.WriteLine();

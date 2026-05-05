@@ -80,7 +80,7 @@ internal sealed class SoundCloudYtDlpTrackDownloadService : ITrackDownloadServic
             }
 
             return Result.Failure(
-                new Error(DownloadErrors.DownloadFailed.code, $"{DownloadErrors.DownloadFailed.message} {errorMessage}"));
+                new Error(DownloadErrors.DownloadFailed.Code, $"{DownloadErrors.DownloadFailed.Message} {errorMessage}"));
         }
         catch (OperationCanceledException)
         {
@@ -94,7 +94,7 @@ internal sealed class SoundCloudYtDlpTrackDownloadService : ITrackDownloadServic
         catch (Exception ex)
         {
             return Result.Failure(
-                new Error(DownloadErrors.DownloadFailed.code, $"{DownloadErrors.DownloadFailed.message} {ex.Message}"));
+                new Error(DownloadErrors.DownloadFailed.Code, $"{DownloadErrors.DownloadFailed.Message} {ex.Message}"));
         }
     }
 }
