@@ -25,7 +25,6 @@ internal sealed class RemoveLocalTracksCommandHandler : IRequestHandler<RemoveLo
         if (playlistResult.IsFailure)
             return playlistResult;
 
-
         var strategyPlatformName = strategyResult.Value.PlatformName;
         var playlist = playlistResult.Value;
         var errors = new List<Error>();

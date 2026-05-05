@@ -62,7 +62,7 @@ public static class FileHelpers
     {
         try
         {
-            var snapshotPath = Path.Combine(path, ConstructPlatformSpecificFileName(platformName));
+            var snapshotPath = Path.Combine(path, platformName);
             if (!File.Exists(snapshotPath))
                 return Result.Failure<string>(ApplicationError.SnapshotNotFound(path));
 
