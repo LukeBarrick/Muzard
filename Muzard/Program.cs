@@ -18,14 +18,7 @@ internal class Program
             .AddPresentation()
             .Build();
 
-        using var cts = new CancellationTokenSource();
-        Console.CancelKeyPress += (_, e) =>
-        {
-            e.Cancel = true;
-            cts.Cancel();
-        };
-
         var menu = host.Services.GetRequiredService<MainMenu>();
-        await menu.RunAsync(cts.Token);
+        await menu.RunAsync();
     }
 }

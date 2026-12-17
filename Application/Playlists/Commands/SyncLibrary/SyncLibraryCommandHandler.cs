@@ -1,5 +1,6 @@
 using Application.Common.Abstractions;
 using Application.Playlists.Commands.DownloadPlaylist;
+using Application.Playlists.Commands.PopulateTrackArtwork;
 using Application.Playlists.Commands.RemoveLocalTracks;
 using Domain.Abstractions;
 using Domain.Common.Abstractions;
@@ -10,13 +11,16 @@ namespace Application.Playlists.Commands.SyncLibrary;
 internal sealed class SyncLibraryCommandHandler : IRequestHandler<SyncLibraryCommand, Result>
 {
     private readonly IPlaylistConfigRepository _configRepository;
+    private readonly IPlaylistStrategyResolver _strategyResolver;
     private readonly IMediator _mediator;
 
     public SyncLibraryCommandHandler(
         IPlaylistConfigRepository configRepository,
+        IPlaylistStrategyResolver strategyResolver,
         IMediator mediator)
     {
         _configRepository = configRepository;
+        _strategyResolver = strategyResolver;
         _mediator = mediator;
     }
 
@@ -61,11 +65,60 @@ internal sealed class SyncLibraryCommandHandler : IRequestHandler<SyncLibraryCom
                     errors.AddRange(removeResult.Errors.Count > 0
                         ? removeResult.Errors
                         : [removeResult.Error]);
+
+                errors.AddRange(await PopulateArtworkAsync(entry.Url, playlistDir, cancellationToken));
             }
         }
 
         return errors.Count == 0
             ? Result.Success()
             : Result.Failure(errors);
+    }
+
+    private async Task<List<Error>> PopulateArtworkAsync(
+        string playlistUrl, string playlistDir, CancellationToken cancellationToken)
+    {
+        var errors = new List<Error>();
+
+        var strategyResult = _strategyResolver.ResolveByUrl(playlistUrl);
+        if (strategyResult.IsFailure)
+        {
+            errors.Add(strategyResult.Error);
+            return errors;
+        }
+
+        var playlistResult = await strategyResult.Value.GetByUrlAsync(playlistUrl, cancellationToken);
+        if (playlistResult.IsFailure)
+        {
+            errors.Add(playlistResult.Error);
+            return errors;
+        }
+
+        foreach (var track in playlistResult.Value.Tracks)
+        {
+            var filePath = Path.Combine(playlistDir, track.SafeFileName + ".mp3");
+            if (!File.Exists(filePath))
+                continue;
+
+            var artworkResult = await _mediator.Send(
+                new PopulateTrackArtworkCommand(strategyResult.Value.PlatformName, track.Id, filePath),
+                cancellationToken);
+
+            if (artworkResult.IsSuccess)
+                continue;
+
+            if (artworkResult.Error.Code == ArtworkErrors.RateLimitedCode)
+            {
+                // Further requests would only extend the platform's rate limit window
+                errors.Add(artworkResult.Error);
+                break;
+            }
+
+            errors.Add(new Error(
+                $"{artworkResult.Error.Code}:{track.Id}",
+                $"Artwork for '{track.Artist} - {track.Title}': {artworkResult.Error.Message}"));
+        }
+
+        return errors;
     }
 }

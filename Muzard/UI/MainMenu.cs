@@ -47,7 +47,28 @@ internal sealed class MainMenu
                 break;
 
             var handler = _options.First(o => o.Label == choice).Handler;
-            await handler(cancellationToken);
+
+            // Ctrl+C cancels only the running operation; the menu stays usable afterwards
+            using var operationCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            ConsoleCancelEventHandler onCancel = (_, e) =>
+            {
+                e.Cancel = true;
+                operationCts.Cancel();
+            };
+
+            Console.CancelKeyPress += onCancel;
+            try
+            {
+                await handler(operationCts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                AnsiConsole.MarkupLine("[yellow]Operation cancelled.[/]");
+            }
+            finally
+            {
+                Console.CancelKeyPress -= onCancel;
+            }
         }
     }
 }

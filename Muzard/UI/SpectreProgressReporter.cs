@@ -28,4 +28,12 @@ internal sealed class SpectreProgressReporter : IProgressReporter
         AnsiConsole.MarkupLine($"[bold]Completed:[/] [green]{succeeded} succeeded[/], [red]{failed} failed[/]");
         AnsiConsole.WriteLine();
     }
+
+    public void ReportArtworkResult(string trackLabel, bool success, string? error)
+    {
+        if (success)
+            AnsiConsole.MarkupLine($"[grey]  artwork[/] [green]✓[/] {Markup.Escape(trackLabel)}");
+        else
+            AnsiConsole.MarkupLine($"[grey]  artwork[/] [red]✗[/] {Markup.Escape(trackLabel)} [grey]— {Markup.Escape(error ?? "unknown error")}[/]");
+    }
 }
