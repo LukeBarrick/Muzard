@@ -1,5 +1,6 @@
 ﻿using Application.Common.Abstractions;
 using Domain.Services;
+using Infrastructure.Artwork;
 using Infrastructure.Common;
 using Infrastructure.Config;
 using Infrastructure.Options;
@@ -47,6 +48,12 @@ public static class DependencyInjection
             services.AddSingleton<ITrackDownloadService, SoundCloudYtDlpTrackDownloadService>();
             services.AddSingleton<ITrackDownloadServiceResolver, TrackDownloadServiceResolver>();
             services.AddSingleton<IPlaylistConfigRepository, FilePlaylistConfigRepository>();
+                        services.AddSingleton<ISettingsRepository, FileSettingsRepository>();
+
+            services.AddSingleton<IArtworkProvider, SpotifyArtworkProvider>();
+            services.AddSingleton<IArtworkProvider, SoundCloudArtworkProvider>();
+            services.AddSingleton<IArtworkProviderResolver, ArtworkProviderResolver>();
+            services.AddSingleton<ITrackArtworkTagService, TagLibTrackArtworkTagService>();
         });
     }
 }

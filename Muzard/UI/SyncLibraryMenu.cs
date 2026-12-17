@@ -10,10 +10,16 @@ internal sealed class SyncLibraryMenu
     private readonly IMediator _mediator;
     private readonly IPlaylistConfigRepository _configRepository;
 
-    public SyncLibraryMenu(IMediator mediator, IPlaylistConfigRepository configRepository)
+    private readonly ISettingsRepository _settingsRepository;
+
+    public SyncLibraryMenu(
+        IMediator mediator,
+        IPlaylistConfigRepository configRepository,
+        ISettingsRepository settingsRepository)
     {
         _mediator = mediator;
         _configRepository = configRepository;
+        _settingsRepository = settingsRepository;
     }
 
     public async Task RunAsync(CancellationToken cancellationToken = default)
@@ -44,7 +50,9 @@ internal sealed class SyncLibraryMenu
                 .AddChoices(config.Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).Order()));
 
         AnsiConsole.WriteLine();
-        var baseDir = AnsiConsole.Ask<string>("[yellow]Enter base directory for sync:[/]");
+        var baseDir = await ResolveBaseDirectoryAsync(cancellationToken);
+        if (baseDir is null)
+            return;
         AnsiConsole.WriteLine();
 
         var result = await _mediator.Send(new SyncLibraryCommand(baseDir, selected), cancellationToken);
@@ -69,5 +77,34 @@ internal sealed class SyncLibraryMenu
         }
 
         AnsiConsole.WriteLine();
+    }
+
+    private async Task<string?> ResolveBaseDirectoryAsync(CancellationToken cancellationToken)
+    {
+        var defaultResult = await _settingsRepository.GetDefaultDirectoryAsync(cancellationToken);
+        if (defaultResult.IsFailure)
+        {
+            AnsiConsole.MarkupLine($"[red]✗ {Markup.Escape(defaultResult.Error.Message)}[/]");
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(defaultResult.Value))
+        {
+            AnsiConsole.MarkupLine($"[grey]Using default directory: {Markup.Escape(defaultResult.Value)}[/]");
+            return defaultResult.Value;
+        }
+
+        var baseDir = AnsiConsole.Ask<string>("[yellow]Enter base directory for sync:[/]");
+
+        if (AnsiConsole.Confirm("[yellow]Save this as the default directory?[/]", defaultValue: false))
+        {
+            var saveResult = await _settingsRepository.SetDefaultDirectoryAsync(baseDir, cancellationToken);
+            if (saveResult.IsFailure)
+                AnsiConsole.MarkupLine($"[red]✗ {Markup.Escape(saveResult.Error.Message)}[/]");
+            else
+                AnsiConsole.MarkupLine("[green]✓ Default directory saved.[/]");
+        }
+
+        return baseDir;
     }
 }

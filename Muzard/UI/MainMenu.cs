@@ -6,19 +6,22 @@ internal sealed class MainMenu
 {
     private readonly ManagePlaylistsMenu _managePlaylistsMenu;
     private readonly SyncLibraryMenu _syncLibraryMenu;
+    private readonly SettingsMenu _settingsMenu;
 
     // Options list — add new entries here to extend the menu
     private readonly List<(string Label, Func<CancellationToken, Task> Handler)> _options;
 
-    public MainMenu(ManagePlaylistsMenu managePlaylistsMenu, SyncLibraryMenu syncLibraryMenu)
+    public MainMenu(ManagePlaylistsMenu managePlaylistsMenu, SyncLibraryMenu syncLibraryMenu, SettingsMenu settingsMenu)
     {
         _managePlaylistsMenu = managePlaylistsMenu;
         _syncLibraryMenu = syncLibraryMenu;
+        _settingsMenu = settingsMenu;
 
         _options =
         [
             ("Manage Playlists", ct => _managePlaylistsMenu.RunAsync(ct)),
             ("Sync Library",     ct => _syncLibraryMenu.RunAsync(ct)),
+            ("Settings",         ct => _settingsMenu.RunAsync(ct)),
         ];
     }
 
@@ -47,7 +50,28 @@ internal sealed class MainMenu
                 break;
 
             var handler = _options.First(o => o.Label == choice).Handler;
-            await handler(cancellationToken);
+
+            // Ctrl+C cancels only the running operation; the menu stays usable afterwards
+            using var operationCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            ConsoleCancelEventHandler onCancel = (_, e) =>
+            {
+                e.Cancel = true;
+                operationCts.Cancel();
+            };
+
+            Console.CancelKeyPress += onCancel;
+            try
+            {
+                await handler(operationCts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                AnsiConsole.MarkupLine("[yellow]Operation cancelled.[/]");
+            }
+            finally
+            {
+                Console.CancelKeyPress -= onCancel;
+            }
         }
     }
 }

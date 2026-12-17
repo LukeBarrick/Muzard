@@ -30,6 +30,7 @@ Muzard is a rich console app that lets DJs sync their Spotify and SoundCloud pla
 | Infrastructure | `Microsoft.Extensions.Options` | 10.0.6 |
 | Infrastructure | `Microsoft.Extensions.Options.ConfigurationExtensions` | 10.0.6 |
 | Infrastructure | `Microsoft.Extensions.Http` | 10.0.6 |
+| Infrastructure | `TagLibSharp` | 2.3.0 |
 | Infrastructure | `YoutubeDLSharp` | 1.2.0 |
 | Presentation | `MediatR` | 12.4.1 |
 | Presentation | `Microsoft.Extensions.Hosting` | 10.0.6 |
@@ -79,6 +80,10 @@ ApplicationError — FileAlreadyExists | NoFilesExist | CreatePlaylistSnapshot |
 |---|---|---|---|
 | `IPlaylistFetchStrategy` | Application | `SpotifyPlaylistFetchStrategy` | Infrastructure |
 | `IPlaylistFetchStrategy` | Application | `SoundCloudPlaylistFetchStrategy` | Infrastructure |
+| `IArtworkProvider` | Application | `SpotifyArtworkProvider` | Infrastructure |
+| `IArtworkProvider` | Application | `SoundCloudArtworkProvider` | Infrastructure |
+| `IArtworkProviderResolver` | Application | `ArtworkProviderResolver` | Infrastructure |
+| `ITrackArtworkTagService` | Application | `TagLibTrackArtworkTagService` | Infrastructure |
 | `IPlaylistStrategyResolver` | Application | `PlaylistStrategyResolver` | Infrastructure |
 | `ITrackDownloadService` | Domain | `YtDlpTrackDownloadService` | Infrastructure |
 | `IPlaylistConfigRepository` | Application | `FilePlaylistConfigRepository` | Infrastructure |
@@ -99,7 +104,8 @@ All commands implement `IRequest<Result>`.
 | `SavePlaylistsCommand` | `PlaylistNames`, `Platform` | Resolves strategy by platform name → fetches user's playlists → matches names (case-insensitive) → persists name→URL map to config |
 | `RemoveTrackedPlaylistsCommand` | `PlaylistNames` | Loads config → removes named entries → saves |
 | `RemoveLocalTracksCommand` | `PlaylistUrl`, `InputPath` | Resolves strategy by URL → fetches current playlist → reads `playlist-snapshot.json` → diffs → deletes MP3s for removed tracks → writes new snapshot |
-| `SyncLibraryCommand` | `BaseDirectory`, `PlaylistNames` | Orchestrates `DownloadPlaylistCommand` then `RemoveLocalTracksCommand` per playlist; creates per-playlist subdirectories |
+| `PopulateTrackArtworkCommand` | `Platform`, `TrackId`, `FilePath` | Skips MP3s that already embed artwork → resolves `IArtworkProvider` by platform → fetches cover image for the Spotify track id / SoundCloud track URN → embeds it as the ID3 front cover |
+| `SyncLibraryCommand` | `BaseDirectory`, `PlaylistNames` | Orchestrates `DownloadPlaylistCommand`, `RemoveLocalTracksCommand`, then `PopulateTrackArtworkCommand` (per track missing artwork) per playlist; creates per-playlist subdirectories |
 
 `FileHelpers` (static) manages `playlist-snapshot.json` — a `PlaylistSnapshotEntry(Id, SafeFileName)` list used to detect removed tracks between syncs. Works for both Spotify and SoundCloud playlists.
 
@@ -114,6 +120,9 @@ All commands implement `IRequest<Result>`.
 | `SoundCloudAuthService` | Singleton | Infrastructure | Token cache must persist |
 | `IPlaylistFetchStrategy` → `SpotifyPlaylistFetchStrategy` | Singleton | Infrastructure | Stateless HTTP client |
 | `IPlaylistFetchStrategy` → `SoundCloudPlaylistFetchStrategy` | Singleton | Infrastructure | Stateless HTTP client |
+| `IArtworkProvider` → `SpotifyArtworkProvider` / `SoundCloudArtworkProvider` | Singleton | Infrastructure | Stateless HTTP client |
+| `IArtworkProviderResolver` → `ArtworkProviderResolver` | Singleton | Infrastructure | Holds provider dictionary |
+| `ITrackArtworkTagService` → `TagLibTrackArtworkTagService` | Singleton | Infrastructure | Stateless file tagging |
 | `IPlaylistStrategyResolver` → `PlaylistStrategyResolver` | Singleton | Infrastructure | Holds strategy dictionary |
 | `ITrackDownloadService` → `YtDlpTrackDownloadService` | Scoped | Infrastructure | Per-download-session |
 | `IPlaylistConfigRepository` → `FilePlaylistConfigRepository` | Singleton | Infrastructure | File-backed, stateless reads |
@@ -175,6 +184,7 @@ Program.cs
         └── (multi-select sync)  → SyncLibraryCommand
                                     ├── DownloadPlaylistCommand  (per playlist)
                                     └── RemoveLocalTracksCommand (per playlist)
+                                    └── PopulateTrackArtworkCommand (per track)
 ```
 
 `SpectreProgressReporter` implements `IProgressReporter` and is called from `DownloadPlaylistCommandHandler` to emit per-track success/failure lines using Spectre.Console markup.
