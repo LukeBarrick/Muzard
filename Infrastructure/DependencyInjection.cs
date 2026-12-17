@@ -47,6 +47,6 @@ public static class DependencyInjection
             services.AddSingleton<ITrackDownloadService, SoundCloudYtDlpTrackDownloadService>();
             services.AddSingleton<ITrackDownloadServiceResolver, TrackDownloadServiceResolver>();
             services.AddSingleton<IPlaylistConfigRepository, FilePlaylistConfigRepository>();
-        });
+                        services.AddSingleton<ISettingsRepository, FileSettingsRepository>();        });
     }
 }

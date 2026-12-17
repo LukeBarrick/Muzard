@@ -12,6 +12,7 @@ public static class DependencyInjection
             services.AddSingleton<IProgressReporter, SpectreProgressReporter>();
             services.AddTransient<ManagePlaylistsMenu>();
             services.AddTransient<SyncLibraryMenu>();
+            services.AddTransient<SettingsMenu>();
             services.AddTransient<MainMenu>();
         });
     }

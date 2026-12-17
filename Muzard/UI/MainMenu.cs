@@ -6,19 +6,22 @@ internal sealed class MainMenu
 {
     private readonly ManagePlaylistsMenu _managePlaylistsMenu;
     private readonly SyncLibraryMenu _syncLibraryMenu;
+    private readonly SettingsMenu _settingsMenu;
 
     // Options list — add new entries here to extend the menu
     private readonly List<(string Label, Func<CancellationToken, Task> Handler)> _options;
 
-    public MainMenu(ManagePlaylistsMenu managePlaylistsMenu, SyncLibraryMenu syncLibraryMenu)
+    public MainMenu(ManagePlaylistsMenu managePlaylistsMenu, SyncLibraryMenu syncLibraryMenu, SettingsMenu settingsMenu)
     {
         _managePlaylistsMenu = managePlaylistsMenu;
         _syncLibraryMenu = syncLibraryMenu;
+        _settingsMenu = settingsMenu;
 
         _options =
         [
             ("Manage Playlists", ct => _managePlaylistsMenu.RunAsync(ct)),
             ("Sync Library",     ct => _syncLibraryMenu.RunAsync(ct)),
+            ("Settings",         ct => _settingsMenu.RunAsync(ct)),
         ];
     }
 
