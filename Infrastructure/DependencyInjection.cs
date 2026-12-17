@@ -48,6 +48,7 @@ public static class DependencyInjection
             services.AddSingleton<ITrackDownloadService, SoundCloudYtDlpTrackDownloadService>();
             services.AddSingleton<ITrackDownloadServiceResolver, TrackDownloadServiceResolver>();
             services.AddSingleton<IPlaylistConfigRepository, FilePlaylistConfigRepository>();
+                        services.AddSingleton<ISettingsRepository, FileSettingsRepository>();
 
             services.AddSingleton<IArtworkProvider, SpotifyArtworkProvider>();
             services.AddSingleton<IArtworkProvider, SoundCloudArtworkProvider>();
